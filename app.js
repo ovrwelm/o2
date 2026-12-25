@@ -9,7 +9,10 @@ const lungOf = (s, p) => s.k === 'hold' ? 1 : s.k === 'in' ? mix(s.a ?? 0, s.b ?
 /* ---------- sound ---------- */
 const Snd = {
   ac: null, out: null, bus: null,
+  // 'playback' makes iPhone treat us like a music app, so sound plays even with the bell on silent. 'auto' hands that back.
+  mode(type) { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch (e) {} },
   wake() { // must run inside a tap
+    this.mode('playback');
     if (!this.ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -135,7 +138,7 @@ const seg = (label, key, arr) => `<div class="line"><h2>${label}</h2>${bar(label
 document.getElementById('words').innerHTML = [...new Set(TECH.map(t => t.cat))].map(c => `<section><button class="w" aria-expanded="false">${c.split(' ')[0]}</button><div class="sub"><div>${TECH.filter(t => t.cat === c).map(t =>
   `<button class="t" data-go="${t.id}"><b>${t.name}</b><span>${t.sub}</span><i>${t.len}</i></button>${t.levels ? bar('Wim Hof level', 'level', t.levels) : ''}`).join('')}</div></div></section>`).join('');
 const sheet = document.getElementById('settings');
-sheet.innerHTML = '<button class="close" data-settings>Close</button>' + seg('Style', 'style', LOOKS) + seg('Sound', 'sound', SOUNDS) + '<p class="note">On iPhone, turn the ring switch on to hear the sounds.</p>';
+sheet.innerHTML = '<button class="close" data-settings>Close</button>' + seg('Style', 'style', LOOKS) + seg('Sound', 'sound', SOUNDS) + (navigator.audioSession ? '' : '<p class="note">On iPhone, turn the ring switch on to hear the sounds.</p>');
 function openWord(w) { // tapping the open word closes it again
   const open = w.getAttribute('aria-expanded') !== 'true';
   el.querySelectorAll('.w').forEach(o => o.setAttribute('aria-expanded', o === w && open));
@@ -184,7 +187,7 @@ const now = () => performance.now() / 1000;
 function go(screen, id) {
   app.screen = el.dataset.screen = screen; awake(screen === 'run');
   if (screen === 'run') { app.tech = TECH.find(t => t.id === id); app.label = app.tech.name + (app.tech.levels ? ', ' + app.level.name.toLowerCase() : ''); app.list = build(app.tech, app.tech.levels && app.level); app.i = 0; app.held = 0; app.t0 = app.began = now(); cue(); }
-  else { Snd.cut(); Voice.stop(); if (screen === 'done') Voice.say(['done' + (1 + Math.floor(Math.random() * 3))]); }
+  else { Snd.cut(); Voice.stop(); if (screen === 'home') Snd.mode('auto'); if (screen === 'done') Voice.say(['done' + (1 + Math.floor(Math.random() * 3))]); }
 }
 function cue() {
   const s = app.list[app.i];
